@@ -136,7 +136,6 @@ header { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset
 .grid.list .cbody { padding: 0; gap: 3px; }
 .grid.list .card .title { font-size: 15px; -webkit-line-clamp: 2; }
 .grid.list .card .desc { -webkit-line-clamp: 1; font-size: 12.5px; }
-@media (max-width: 600px) { .grid.list .cover { width: 84px; height: 58px; } .grid.list .card .desc { display: none; } }
 
 /* ---------- Bluesky の投稿 ---------- */
 aside { display: none; }
@@ -189,18 +188,35 @@ aside { display: none; }
   opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; box-shadow: var(--shadow-hover); }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 
+/* スマホ：画像は右に小さく、タイトルを読みやすい 1 列のリストにする */
 @media (max-width: 720px) {
   .wrap { padding: 0 14px; }
   .brand > span:last-child { display: none; }
   .bar { gap: 8px; }
-  .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
-  .card .title { font-size: 14px; }
-  .card .desc { display: none; }
-  .cbody { padding: 10px 11px 12px; }
-  .day h2 { font-size: 18px; }
+  #viewBtn { display: none; }  /* スマホは常にリスト表示 */
+  .grid, .grid.list { grid-template-columns: 1fr; gap: 0; background: var(--surface); border-radius: 14px;
+    box-shadow: var(--shadow); overflow: hidden; }
+  .grid .day, .grid.list .day { margin: 0; padding: 14px 14px 6px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+  .grid .day h2 { font-size: 16px; }
+  .grid .card { flex-direction: row-reverse; align-items: flex-start; gap: 12px; padding: 12px 14px;
+    border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); }
+  .grid .card:hover { transform: none; box-shadow: none; }
+  .grid .card:active { background: var(--surface-2); }
+  .grid .cover, .grid.list .cover { flex: none; width: 88px; height: 62px; aspect-ratio: auto; border-radius: 8px; margin-top: 2px; }
+  .card:hover .cover img.ph-img { transform: none; }
+  .grid .ph img { width: 26px; height: 26px; border-radius: 7px; padding: 3px; }
+  .grid .ph span, .grid .cat-pill { display: none; }
+  .grid .cbody { padding: 0; gap: 4px; }
+  .grid .card .title { font-size: 15px; line-height: 1.45; -webkit-line-clamp: 3; }
+  .grid .card .desc { display: none; }
+  .card.read { opacity: .5; }
   .posts-cols { columns: 1; }
+  .post-media img { max-height: 180px; }
+  .post-media.ext { display: flex; align-items: center; }
+  .post-media.ext img { flex: none; width: 76px; height: 76px; max-height: none; }
+  .post-media.ext .lc { min-width: 0; }
+  .post-text { font-size: 14px; }
 }
-@media (max-width: 380px) { .grid:not(.list) { grid-template-columns: 1fr; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
@@ -409,7 +425,7 @@ function postHtml(it) {
   const handle = (it.l.match(/profile\/([^/]+)/) || [])[1] || "";
   let media = "";
   if (ext) {
-    media = `<a class="post-media" href="${esc(ext)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}">
+    media = `<a class="post-media ext" href="${esc(ext)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}">
       ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
       <div class="lc"><b>${esc(it.xt || ext)}</b><small>${esc(hostOf(ext))}</small></div></a>`;
   } else if (img) {
