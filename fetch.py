@@ -34,6 +34,36 @@ NS = {
 }
 
 
+# セール・値引き紹介（アフィリエイト目的）や PR 記事をタイトルで見分ける。
+# 本文の購入リンクだけで判定すると、ふつうのレビューやニュースまで消えるのでタイトルで判定する。
+# 英語の "deal" や "sale" は「契約」「販売開始」のニュースにも使われるので、値引き記事らしい形だけに絞る。
+# 製品の価格。「Bitcoin drops to $80,000」のような相場ニュースを除くため、1 万ドル未満に限る
+PRICE = r"\$(\d{1,4}|\d,\d{3})(\.\d\d)?(?![\d,])"
+DEAL_RE = re.compile("|".join([
+    # 日本語
+    r"セール", r"特価", r"ブラックフライデー", r"サイバーマンデー", r"プライムデー", r"お買い得", r"お得",
+    r"クーポン", r"ポイント\d+倍", r"\d+\s*[%％]\s*(オフ|OFF|off|割引)", r"安い[!！]", r"(【|\[)PR(】|\])", r"^PR[:：]",
+    r"(?-i:SALE)", r"円オフ", r"割引価格", r"半額",
+    # 英語
+    r"\bdeals?:", r"\b(best|top|weekend|today's|daily)\b.{0,40}\bdeals\b", r"\bdeals? (on|of the)\b",
+    r"\$[\d,.]+ off\b", r"\b\d+% off\b", r"\bsave (\$|up to|big)", r"\b(record|all-time)[- ]low\b",
+    r"\blowest price\b", r"\bprice drop\b", r"\bfor just \$\d", r"\bcoupons?\b",
+    r"\b(coupon|promo|discount) codes?\b",
+    # 「Black Friday」だけだと売上などのニュースも含むので、セール記事らしい言葉が続くものに限る
+    r"\b(black friday|cyber monday|prime day|holiday)\b.{0,30}\b(deals?|picks|sales?|pricing|discounts?|bargains?)\b",
+    r"\bsponsored\b",
+    # 製品の値下がり
+    r"\b(drops?|dropped|dips?|dipped|plunges?|plunged) to (a )?(new )?(record|under " + PRICE + "|" + PRICE + ")",
+    r"\bslash(es|ed)?\b.{0,60}" + PRICE,
+    # 「$1,049 の … deal」のように価格と deal が並ぶもの（「$10B deal」のような契約ニュースは除く）
+    PRICE + r"(?! ?(billion|million|trillion|bn\b|[mbk]\b)).{0,40}\bdeal\b",
+]), re.I)
+
+
+def is_deal(title):
+    return bool(DEAL_RE.search(title))
+
+
 def load_feeds():
     feeds = []
     for line in (ROOT / "feeds.txt").read_text(encoding="utf-8").splitlines():
@@ -289,6 +319,7 @@ def main():
     write_opml(feeds)
     now = int(datetime.now(timezone.utc).timestamp())
     items, meta = [], []
+    skipped = 0
     print("フィードを取得中...")
     with ThreadPoolExecutor(max_workers=12) as ex:
         for feed, entries, home, avatar, err in ex.map(fetch, feeds):
@@ -302,6 +333,9 @@ def main():
             for e in entries[:PER_FEED]:
                 media_only = "seg" in e and e.get("img")  # 本文のない Bluesky の画像投稿
                 if not e["l"] or not (e["t"] or media_only):
+                    continue
+                if "seg" not in e and is_deal(e["t"]):  # セール・PR 記事は載せない
+                    skipped += 1
                     continue
                 desc = strip_html(e["raw"])
                 if len(desc) > DESC_LEN:
@@ -329,7 +363,7 @@ def main():
     (ROOT / "data.json").write_text(js, encoding="utf-8")
     (ROOT / "data.js").write_text(f"window.FEED_DATA={js};\n", encoding="utf-8")
     okn = sum(m["ok"] for m in meta)
-    print(f"完了: {okn}/{len(meta)} フィード, {len(uniq)} 件")
+    print(f"完了: {okn}/{len(meta)} フィード, {len(uniq)} 件（セール・PR 記事 {skipped} 件を除外）")
 
     if "--open" in sys.argv:
         import webbrowser
