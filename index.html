@@ -216,7 +216,7 @@ function render() {
 
   const bad = data.feeds.filter((f) => !f.ok);
   $("status").innerHTML = `${data.feeds.length - bad.length}/${data.feeds.length} サイトから ${data.items.length} 件` +
-    (bad.length ? ` ・ <b>取得失敗:</b> ${bad.map((f) => esc(f.name)).join("、")}` : "" +
+    (bad.length ? ` ・ <b>取得失敗:</b> ${bad.map((f) => esc(f.name)).join("、")}` : "") +
     ` ・ <a href="feeds.opml" download="tech-news-rss.opml">OPML をダウンロード</a>`;
 }
 const renderList = {};
