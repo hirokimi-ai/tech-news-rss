@@ -11,6 +11,12 @@ macstories  | apple | en | MacStories       | https://www.macstories.net/feed/
 iphonemania | apple | ja | iPhone Mania     | https://iphone-mania.jp/feed/
 macotakara  | apple | ja | Mac Otakara      | https://www.macotakara.jp/rss2.xml
 itm-mobile  | apple | ja | ITmedia Mobile   | https://rss.itmedia.co.jp/rss/2.0/mobile.xml
+gadgetgate  | apple | ja | Gadget Gate      | https://gadget.phileweb.com/feed/
+taisy0      | apple | ja | 気になる、記になる… | https://taisy0.com/feed
+applelinkage| apple | ja | Apple Linkage    | https://www.applelinkage.com/feed/
+applech2    | apple | ja | AAPL Ch.         | https://applech2.com/feed
+arigato     | apple | ja | ARIGATO iPod     | https://arigato-ipod.com/feed
+applehacks  | apple | ja | Apple Hacks      | https://www.apple-hacks.com/feed
 apple-jp    | apple | ja | Apple Newsroom   | https://www.apple.com/jp/newsroom/rss-feed.rss
 
 # ---- AI ----
@@ -38,3 +44,6 @@ publickey   | tech | ja | Publickey       | https://www.publickey1.jp/atom.xml
 wiredjp     | tech | ja | WIRED.jp        | https://wired.jp/feed/rss
 gizmodojp   | tech | ja | ギズモード・ジャパン | https://www.gizmodo.jp/feed/index.xml
 hatena-it   | tech | ja | はてブ テクノロジー | https://b.hatena.ne.jp/hotentry/it.rss
+technoedge  | tech | ja | TechnoEdge       | https://www.techno-edge.net/rss20/index.rdf
+inet-watch  | tech | ja | INTERNET Watch   | https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf
+cnetjp      | tech | ja | CNET Japan       | http://feed.japan.cnet.com/rss/index.rdf
