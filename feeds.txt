@@ -1,4 +1,4 @@
-# id | カテゴリ(apple/ai/tech) | 言語(ja/en) | 表示名 | フィード URL
+# id | カテゴリ(apple/ai/tech/bsky) | 言語(ja/en) | 表示名 | フィード URL
 # 行を追加・削除して push すると、次回の自動更新から反映されます
 
 # ---- Apple ----
@@ -47,3 +47,21 @@ hatena-it   | tech | ja | はてブ テクノロジー | https://b.hatena.ne.jp/
 technoedge  | tech | ja | TechnoEdge       | https://www.techno-edge.net/rss20/index.rdf
 inet-watch  | tech | ja | INTERNET Watch   | https://internet.watch.impress.co.jp/data/rss/1.0/iw/feed.rdf
 cnetjp      | tech | ja | CNET Japan       | http://feed.japan.cnet.com/rss/index.rdf
+
+# ---- Bluesky（テックジャーナリスト）----
+# URL 欄は bsky:ハンドル名。リポストと返信は除いて本人の投稿だけを表示します
+bs-gurman   | bsky | en | Mark Gurman（Bloomberg）  | bsky:markgurman.bsky.social
+bs-gruber   | bsky | en | John Gruber（Daring Fireball） | bsky:gruber.foo
+bs-snell    | bsky | en | Jason Snell（Six Colors） | bsky:snell.zone
+bs-viticci  | bsky | en | Federico Viticci（MacStories） | bsky:viticci.macstories.net
+bs-simonw   | bsky | en | Simon Willison            | bsky:simonwillison.net
+bs-benj     | bsky | en | Benj Edwards              | bsky:benjedwards.com
+bs-casey    | bsky | en | Casey Newton（Platformer） | bsky:caseynewton.bsky.social
+bs-nilay    | bsky | en | Nilay Patel（The Verge）   | bsky:reckless.bsky.social
+bs-tomwarren| bsky | en | Tom Warren（The Verge）    | bsky:tomwarren.co.uk
+bs-siegler  | bsky | en | M.G. Siegler（Spyglass）   | bsky:mgsiegler.com
+bs-inafried | bsky | en | Ina Fried（Axios）         | bsky:inafried.bsky.social
+bs-koebler  | bsky | en | Jason Koebler（404 Media） | bsky:jasonkoebler.bsky.social
+bs-ishii    | bsky | ja | 石井徹（モバイル・IT ライター） | bsky:ti.aroka.net
+bs-taniguchi| bsky | ja | 谷口宗徳                  | bsky:mtaniguchi.bsky.social
+bs-moriyama | bsky | ja | 森山和道（ライター）       | bsky:kmoriyama.bsky.social

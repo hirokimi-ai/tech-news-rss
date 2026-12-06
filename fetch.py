@@ -11,6 +11,7 @@ import re
 import subprocess
 import sys
 import time
+import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
 from concurrent.futures import ThreadPoolExecutor
@@ -39,7 +40,11 @@ def load_feeds():
         line = line.strip()
         if not line or line.startswith("#"):
             continue
-        fid, cat, lang, name, url = [p.strip() for p in line.split("|", 4)]
+        parts = [p.strip() for p in line.split("|", 4)]
+        if len(parts) != 5 or not all(parts):
+            print(f"  ! feeds.txt の書式が正しくない行を飛ばしました: {line}")
+            continue
+        fid, cat, lang, name, url = parts
         feeds.append({"id": fid, "cat": cat, "lang": lang, "name": name, "url": url})
     return feeds
 
@@ -97,10 +102,13 @@ def image_of(item, raw_html):
 
 
 def parse(xml_bytes):
+    """記事の一覧と、サイトのトップページ URL（アイコン表示用）を返す。"""
     root = ET.fromstring(xml_bytes)
     out = []
     tag = root.tag.lower()
     if tag.endswith("feed"):  # Atom
+        home = next((l.get("href", "") for l in root.findall("atom:link", NS)
+                     if l.get("rel") in (None, "alternate")), "")
         for e in root.findall("atom:entry", NS):
             link = ""
             for l in e.findall("atom:link", NS):
@@ -114,6 +122,7 @@ def parse(xml_bytes):
                 "img": image_of(e, raw),
             })
     else:
+        home = text(root, "channel/link") or text(root, "rss1:channel/rss1:link")
         items = root.findall("channel/item") or root.findall("rss1:item", NS)
         for it in items:
             raw = (text(it, "content:encoded") or text(it, "description")
@@ -125,39 +134,139 @@ def parse(xml_bytes):
                 "ts": parse_date(text(it, "pubDate") or text(it, "dc:date")),
                 "img": image_of(it, raw),
             })
+    return out, home
+
+
+BSKY_API = "https://public.api.bsky.app/xrpc/app.bsky.feed.getAuthorFeed"
+
+
+def bsky_segments(record):
+    """投稿本文を、リンク部分（facet）を完全な URL に置き換えた区切りの列にする。
+
+    facet の位置は UTF-8 のバイト単位で指定されるので、バイト列で切り出す。
+    戻り値: [[文字列, リンク先 or ""], ...]
+    """
+    text_ = record.get("text") or ""
+    raw = text_.encode("utf-8", "replace")
+
+    def snap(i):  # UTF-8 の文字の途中なら、その文字の先頭まで戻す
+        while 0 < i < len(raw) and (raw[i] & 0xC0) == 0x80:
+            i -= 1
+        return i
+
+    links = []
+    for f in record.get("facets") or []:
+        try:
+            uri = next((x.get("uri") for x in f.get("features", [])
+                        if x.get("$type") == "app.bsky.richtext.facet#link"), None)
+            idx = f.get("index") or {}
+            start, end = idx.get("byteStart"), idx.get("byteEnd")
+        except AttributeError:
+            continue
+        if not (uri and isinstance(uri, str) and isinstance(start, int) and isinstance(end, int)):
+            continue
+        start, end = snap(start), snap(end) if end < len(raw) else end
+        if 0 <= start < end <= len(raw):
+            links.append((start, end, uri))
+    segs, pos = [], 0
+    for start, end, uri in sorted(links):
+        if start < pos:
+            continue
+        if start > pos:
+            segs.append([raw[pos:start].decode("utf-8", "ignore"), ""])
+        segs.append([raw[start:end].decode("utf-8", "ignore"), uri])
+        pos = end
+    if pos < len(raw):
+        segs.append([raw[pos:].decode("utf-8", "ignore"), ""])
+    return segs
+
+
+def bsky_embed(embed):
+    """投稿に付いた画像やリンクカードから、サムネイルとリンク先を取り出す。"""
+    out = {"img": "", "x": "", "xt": ""}
+    if not embed:
+        return out
+    t = embed.get("$type", "")
+    if t == "app.bsky.embed.recordWithMedia#view":
+        return bsky_embed(embed.get("media"))
+    if t == "app.bsky.embed.images#view" and embed.get("images"):
+        out["img"] = embed["images"][0].get("thumb", "")
+    elif t == "app.bsky.embed.external#view":
+        ext = embed.get("external") or {}
+        out.update(img=ext.get("thumb", ""), x=ext.get("uri", ""), xt=ext.get("title", ""))
+    elif t == "app.bsky.embed.video#view":
+        out["img"] = embed.get("thumbnail", "")
     return out
 
 
+def fetch_bsky(handle):
+    """Bluesky の公開 API から、リポストと返信を除いた本人の投稿を取得する。"""
+    q = urllib.parse.urlencode({"actor": handle, "filter": "posts_no_replies", "limit": 40})
+    data = json.loads(download(f"{BSKY_API}?{q}"))
+    out, avatar = [], ""
+    for row in data.get("feed", []):
+        if row.get("reason"):  # リポスト
+            continue
+        post = row["post"]
+        author = post.get("author", {})
+        avatar = avatar or author.get("avatar", "")
+        rec = post.get("record", {})
+        rkey = post["uri"].rsplit("/", 1)[-1]
+        segs = bsky_segments(rec)
+        out.append({
+            "t": "".join(s for s, _ in segs).strip(), "seg": segs,
+            "l": f"https://bsky.app/profile/{author.get('handle', handle)}/post/{rkey}",
+            "raw": "", "ts": parse_date(rec.get("createdAt", "")),
+            "lk": post.get("likeCount", 0), "rp": post.get("repostCount", 0),
+            **bsky_embed(post.get("embed")),
+        })
+    return out, f"https://bsky.app/profile/{handle}", avatar
+
+
 def download(url):
+    """URL の中身を取得する。
+
+    curl は --max-time で「全体で 25 秒」と打ち切れるので、データを少しずつ
+    送り続けて終わらないサイトがあっても、更新全体が止まらない。
+    curl が無い環境だけ urllib を使う。
+    """
     try:
+        r = subprocess.run(["curl", "-sSfL", "-A", UA, "--max-time", "25", "--max-filesize", "20000000", url],
+                           capture_output=True, timeout=40)
+    except FileNotFoundError:
         req = urllib.request.Request(url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=20) as r:
-            return r.read()
-    except Exception:
-        # 古い Python の SSL や 308 リダイレクトで失敗する環境向けに curl で再試行
-        r = subprocess.run(["curl", "-sfL", "-A", UA, "--max-time", "20", url],
-                           capture_output=True)
-        if r.returncode == 0 and r.stdout:
-            return r.stdout
-        raise
+        with urllib.request.urlopen(req, timeout=20) as resp:
+            return resp.read()
+    if r.returncode != 0 or not r.stdout:
+        msg = r.stderr.decode("utf-8", "replace").strip() or f"curl exit {r.returncode}"
+        raise OSError(msg)
+    return r.stdout
 
 
 def fetch(feed):
+    """戻り値: (feed, 記事の一覧, トップページ URL, アイコン URL, エラー)"""
     try:
+        if feed["url"].startswith("bsky:"):
+            entries, home, avatar = fetch_bsky(feed["url"][5:])
+            return feed, entries, home, avatar, None
         try:
-            entries = parse(download(feed["url"]))
+            entries, home = parse(download(feed["url"]))
         except ET.ParseError:
             # 転送が途中で切れて XML が壊れることがあるので 1 回だけ取り直す
             time.sleep(3)
-            entries = parse(download(feed["url"]))
-        return feed, entries, None
+            entries, home = parse(download(feed["url"]))
+        for e in entries:
+            e["l"] = urllib.parse.urljoin(feed["url"], e["l"]) if e["l"] else ""
+            e["img"] = urllib.parse.urljoin(feed["url"], e["img"]) if e["img"] else ""
+        home = urllib.parse.urljoin(feed["url"], home) if home else feed["url"]
+        return feed, entries, home, "", None
     except Exception as e:  # noqa: BLE001 — 1 つの失敗で全体を止めない
-        return feed, [], f"{type(e).__name__}: {e}"[:160]
+        return feed, [], "", "", f"{type(e).__name__}: {e}"[:160]
 
 
 def write_opml(feeds):
     """feeds.txt の内容を、他の RSS リーダーに読み込める OPML として書き出す。"""
-    labels = {"apple": "Apple", "ai": "AI", "tech": "テック"}
+    labels = {"apple": "Apple", "ai": "AI", "tech": "テック", "bsky": "Bluesky"}
     a = lambda v: html.escape(v, quote=True)
     lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<opml version="2.0">',
              '  <head><title>Tech News RSS</title></head>', "  <body>"]
@@ -165,8 +274,11 @@ def write_opml(feeds):
         lines.append(f'    <outline text="{label}" title="{label}">')
         for f in feeds:
             if f["cat"] == cat:
+                url = f["url"]
+                if url.startswith("bsky:"):  # Bluesky はプロフィールごとに RSS がある
+                    url = f"https://bsky.app/profile/{url[5:]}/rss"
                 lines.append(f'      <outline type="rss" text="{a(f["name"])}" '
-                             f'title="{a(f["name"])}" xmlUrl="{a(f["url"])}"/>')
+                             f'title="{a(f["name"])}" xmlUrl="{a(url)}"/>')
         lines.append("    </outline>")
     lines += ["  </body>", "</opml>", ""]
     (ROOT / "feeds.opml").write_text("\n".join(lines), encoding="utf-8")
@@ -179,22 +291,28 @@ def main():
     items, meta = [], []
     print("フィードを取得中...")
     with ThreadPoolExecutor(max_workers=12) as ex:
-        for feed, entries, err in ex.map(fetch, feeds):
+        for feed, entries, home, avatar, err in ex.map(fetch, feeds):
             ok = err is None and len(entries) > 0
             meta.append({k: feed[k] for k in ("id", "cat", "lang", "name")} |
-                        {"ok": ok, "n": len(entries), "err": err or ""})
+                        {"ok": ok, "n": len(entries), "err": err or "",
+                         "home": home, "av": avatar})
             print(f"  {'✓' if ok else '✗'} {feed['name']} ({feed['cat']}) "
                   f"{len(entries) if ok else err or '0 件'}")
             entries.sort(key=lambda x: x["ts"], reverse=True)
             for e in entries[:PER_FEED]:
-                if not e["t"] or not e["l"]:
+                media_only = "seg" in e and e.get("img")  # 本文のない Bluesky の画像投稿
+                if not e["l"] or not (e["t"] or media_only):
                     continue
                 desc = strip_html(e["raw"])
                 if len(desc) > DESC_LEN:
                     desc = desc[:DESC_LEN].rstrip() + "…"
                 ts = e["ts"] if 0 < e["ts"] <= now + 3600 else now
-                items.append({"f": feed["id"], "t": e["t"], "l": e["l"], "d": desc,
-                              "img": e["img"] or "", "ts": ts})
+                item = {"f": feed["id"], "t": e["t"], "l": e["l"], "d": desc,
+                        "img": e["img"] or "", "ts": ts}
+                for k in ("seg", "lk", "rp", "x", "xt"):  # Bluesky の投稿だけが持つ項目
+                    if k in e:
+                        item[k] = e[k]
+                items.append(item)
 
     # 同じ URL の重複を除く（新しい方を残す）
     items.sort(key=lambda x: x["ts"], reverse=True)
@@ -207,6 +325,7 @@ def main():
 
     data = {"generated": now, "feeds": meta, "items": uniq}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
+    js = js.encode("utf-8", "replace").decode("utf-8")
     (ROOT / "data.json").write_text(js, encoding="utf-8")
     (ROOT / "data.js").write_text(f"window.FEED_DATA={js};\n", encoding="utf-8")
     okn = sum(m["ok"] for m in meta)

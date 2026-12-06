@@ -5,290 +5,614 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Tech RSS">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#111113" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-title" content="Tech News">
+<meta name="theme-color" content="#f6f5f2" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0f1012" media="(prefers-color-scheme: dark)">
 <title>Tech News RSS</title>
-<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='22' fill='%232563eb'/><circle cx='28' cy='72' r='9' fill='white'/><path d='M20 44a36 36 0 0 1 36 36h-12a24 24 0 0 0-24-24z M20 20a60 60 0 0 1 60 60h-12a48 48 0 0 0-48-48z' fill='white'/></svg>">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%236366f1'/><stop offset='1' stop-color='%2306b6d4'/></linearGradient></defs><rect width='100' height='100' rx='24' fill='url(%23g)'/><circle cx='30' cy='70' r='9' fill='white'/><path d='M21 44a35 35 0 0 1 35 35H45a24 24 0 0 0-24-24z M21 21a58 58 0 0 1 58 58H68a47 47 0 0 0-47-47z' fill='white'/></svg>">
 <style>
 :root {
-  --bg: #f5f5f4; --surface: #fff; --text: #18181b; --muted: #6b6b73; --line: #e4e4e0;
-  --accent: #2563eb; --chip: #ececea; --read: #a1a1aa;
-  --apple: #52525b; --ai: #7c3aed; --tech: #0891b2;
+  --bg: #f6f5f2; --surface: #ffffff; --surface-2: #fbfaf8; --text: #16171a; --muted: #6c6e76; --faint: #a3a5ad;
+  --line: #e7e5e0; --chip: #eeece7; --shadow: 0 1px 2px rgba(20,20,30,.05), 0 4px 16px rgba(20,20,30,.06);
+  --shadow-hover: 0 2px 4px rgba(20,20,30,.06), 0 12px 32px rgba(20,20,30,.12);
+  --accent: #4f46e5; --accent-soft: #eef0ff;
+  --c-all: #4f46e5; --c-apple: #3f3f46; --c-ai: #7c3aed; --c-tech: #0891b2; --c-bsky: #1185fe;
+  --radius: 16px;
 }
 @media (prefers-color-scheme: dark) {
   :root {
-    --bg: #111113; --surface: #1b1b1f; --text: #ececef; --muted: #9a9aa4; --line: #2c2c32;
-    --accent: #60a5fa; --chip: #26262c; --read: #62626a;
-    --apple: #a1a1aa; --ai: #a78bfa; --tech: #22d3ee;
+    --bg: #0f1012; --surface: #18191d; --surface-2: #1c1d22; --text: #ececef; --muted: #9b9da6; --faint: #5f616a;
+    --line: #2a2b31; --chip: #24252b; --shadow: 0 1px 2px rgba(0,0,0,.4); --shadow-hover: 0 8px 28px rgba(0,0,0,.5);
+    --accent: #818cf8; --accent-soft: #23243a;
+    --c-all: #818cf8; --c-apple: #d4d4d8; --c-ai: #a78bfa; --c-tech: #22d3ee; --c-bsky: #4aa3ff;
   }
 }
 * { box-sizing: border-box; }
+html { scroll-padding-top: 160px; }
 body { margin: 0; background: var(--bg); color: var(--text);
-  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Helvetica Neue", sans-serif;
-  -webkit-text-size-adjust: 100%; }
-header { position: sticky; top: 0; z-index: 5; background: var(--surface); border-bottom: 1px solid var(--line);
-  padding-top: env(safe-area-inset-top); }
-.wrap { max-width: 960px; margin: 0 auto; padding: 0 16px; }
-.top { display: flex; align-items: center; gap: 10px; padding-top: 12px; flex-wrap: wrap; }
-h1 { margin: 0; font-size: 18px; }
-.updated { color: var(--muted); font-size: 12px; }
-.updated.stale { color: #dc2626; }
-.btn { font: inherit; font-size: 13px; padding: 5px 12px; border-radius: 8px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--text); cursor: pointer; }
-.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-.top .btn:first-of-type { margin-left: auto; }
-nav { display: flex; gap: 2px; overflow-x: auto; scrollbar-width: none; margin-top: 6px; }
-nav::-webkit-scrollbar { display: none; }
-nav button { flex: none; border: 0; background: none; color: var(--muted); font: inherit; font-size: 14px;
-  padding: 8px 12px 10px; cursor: pointer; border-bottom: 3px solid transparent; }
-nav button.on { color: var(--text); font-weight: 600; border-bottom-color: var(--accent); }
-nav small { font-size: 11px; margin-left: 3px; color: var(--muted); font-weight: 400; }
-.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; padding: 10px 0 12px; }
-.seg { display: inline-flex; background: var(--chip); border-radius: 8px; padding: 2px; }
-.seg button { border: 0; background: none; color: var(--muted); font: inherit; font-size: 13px; padding: 4px 10px;
-  border-radius: 6px; cursor: pointer; }
-.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-input[type=search], select { font: inherit; font-size: 14px; padding: 5px 10px; border: 1px solid var(--line);
-  background: var(--surface); color: var(--text); border-radius: 8px; max-width: 100%; }
-input[type=search] { flex: 1; min-width: 150px; }
-label.chk { font-size: 13px; color: var(--muted); display: inline-flex; gap: 4px; align-items: center; cursor: pointer; }
-main { padding-bottom: 48px; }
-.item { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid var(--line); }
-.item .body { flex: 1; min-width: 0; }
-.meta { font-size: 12px; color: var(--muted); display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
-.src { font-weight: 600; color: var(--text); }
-.cat { font-size: 10px; font-weight: 700; letter-spacing: .04em; padding: 0 6px; border-radius: 4px;
-  border: 1px solid currentColor; }
-.cat.apple { color: var(--apple); } .cat.ai { color: var(--ai); } .cat.tech { color: var(--tech); }
-a.title { display: block; color: var(--text); text-decoration: none; font-weight: 600; font-size: 16px;
-  margin: 3px 0; overflow-wrap: anywhere; }
-a.title:hover { color: var(--accent); }
-.item.read a.title { color: var(--read); font-weight: 500; }
-.item.read .thumb { opacity: .5; }
-.desc { color: var(--muted); font-size: 13px; display: -webkit-box; -webkit-line-clamp: 2;
+  font: 15px/1.55 -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Helvetica Neue", sans-serif;
+  -webkit-text-size-adjust: 100%; -webkit-font-smoothing: antialiased; }
+button { font: inherit; color: inherit; }
+a { color: inherit; }
+
+/* ---------- ヘッダー ---------- */
+header { position: sticky; top: 0; z-index: 20; padding-top: env(safe-area-inset-top);
+  background: color-mix(in srgb, var(--bg) 82%, transparent); backdrop-filter: saturate(1.6) blur(18px);
+  -webkit-backdrop-filter: saturate(1.6) blur(18px); border-bottom: 1px solid var(--line); }
+.wrap { max-width: 1480px; margin: 0 auto; padding: 0 20px; }
+.bar { display: flex; align-items: center; gap: 12px; padding: 12px 0 10px; }
+.brand { display: flex; align-items: center; gap: 10px; flex: none; text-decoration: none; }
+.brand .mark { width: 30px; height: 30px; border-radius: 9px; background: linear-gradient(135deg, #6366f1, #06b6d4);
+  display: grid; place-items: center; box-shadow: 0 4px 12px rgba(99,102,241,.35); }
+.brand b { font-size: 17px; letter-spacing: -.01em; }
+.brand small { display: block; font-size: 11px; color: var(--muted); font-weight: 400; margin-top: -2px; }
+.search { flex: 1; max-width: 460px; margin-left: auto; position: relative; }
+.search input { width: 100%; font: inherit; font-size: 14px; padding: 8px 12px 8px 34px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); color: var(--text); outline: none; transition: border-color .15s, box-shadow .15s; }
+.search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft); }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--faint); }
+.icon-btn { flex: none; width: 36px; height: 36px; display: grid; place-items: center; border-radius: 10px;
+  border: 1px solid var(--line); background: var(--surface); cursor: pointer; color: var(--muted); transition: color .15s, background .15s; }
+.icon-btn:hover { color: var(--text); }
+.icon-btn.on { color: #fff; background: var(--accent); border-color: var(--accent); }
+.icon-btn.spin svg { animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* カテゴリのタブ */
+.tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 10px; }
+.tabs::-webkit-scrollbar, .sources::-webkit-scrollbar { display: none; }
+.tab { flex: none; display: inline-flex; align-items: center; gap: 7px; padding: 7px 14px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 14px; font-weight: 600; color: var(--muted);
+  transition: all .15s; }
+.tab .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c); }
+.tab .n { font-size: 11px; font-weight: 600; min-width: 20px; padding: 1px 6px; border-radius: 999px; background: var(--chip); color: var(--muted); text-align: center; }
+.tab:hover { color: var(--text); }
+.tab.on { background: var(--c); border-color: var(--c); color: #fff; box-shadow: 0 4px 14px color-mix(in srgb, var(--c) 35%, transparent); }
+.tab.on .dot { background: #fff; }
+.tab.on .n { background: rgba(255,255,255,.22); color: #fff; }
+@media (prefers-color-scheme: dark) { .tab.on[data-v="apple"] { color: #111; } .tab.on[data-v="apple"] .dot { background: #111; } .tab.on[data-v="apple"] .n { color: #111; background: rgba(0,0,0,.12); } }
+
+/* サイトのアイコン列 */
+.filters { display: flex; align-items: center; gap: 10px; padding: 14px 0 6px; }
+.seg { flex: none; display: inline-flex; background: var(--chip); border-radius: 10px; padding: 3px; }
+.seg button { border: 0; background: none; color: var(--muted); font-size: 12px; font-weight: 600; padding: 5px 10px; border-radius: 7px; cursor: pointer; }
+.seg button.on { background: var(--surface); color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.sources { flex: 1; display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; padding: 2px; mask-image: linear-gradient(90deg, #000 92%, transparent); }
+.src-chip { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px;
+  border: 1px solid var(--line); background: var(--surface); cursor: pointer; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.src-chip img, .src-chip .all { width: 22px; height: 22px; border-radius: 50%; background: var(--chip); object-fit: cover; }
+.src-chip .all { display: grid; place-items: center; font-size: 10px; font-weight: 700; color: var(--muted); }
+.src-chip.on { border-color: var(--accent); color: var(--text); background: var(--accent-soft); font-weight: 600; }
+.src-chip.bad { opacity: .45; }
+
+/* ---------- 本体 ---------- */
+.page { display: grid; grid-template-columns: minmax(0, 1fr); gap: 28px; align-items: start; padding-bottom: 60px; }
+@media (min-width: 1180px) { .page.with-aside { grid-template-columns: minmax(0, 1fr) 360px; } }
+.day { grid-column: 1 / -1; display: flex; align-items: baseline; gap: 10px; margin: 26px 0 2px; }
+.day:first-child { margin-top: 10px; }
+.day h2 { margin: 0; font-size: 20px; letter-spacing: -.01em; }
+.day span { color: var(--muted); font-size: 13px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); grid-auto-flow: dense; gap: 18px; }
+
+.card { position: relative; display: flex; flex-direction: column; background: var(--surface); border-radius: var(--radius);
+  box-shadow: var(--shadow); overflow: hidden; transition: transform .18s ease, box-shadow .18s ease; min-width: 0; }
+.card:hover { transform: translateY(-3px); box-shadow: var(--shadow-hover); }
+.cover { position: relative; aspect-ratio: 16 / 9; background: var(--chip); overflow: hidden; }
+.cover img.ph-img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform .4s ease; }
+.card:hover .cover img.ph-img { transform: scale(1.04); }
+.ph { position: absolute; inset: 0; display: grid; place-items: center; align-content: center; gap: 8px;
+  background: radial-gradient(120% 120% at 0% 0%, color-mix(in srgb, var(--c) 30%, var(--surface)), color-mix(in srgb, var(--c) 8%, var(--surface))); }
+.ph img { width: 44px; height: 44px; border-radius: 12px; background: var(--surface); padding: 6px; box-shadow: var(--shadow); }
+.ph span { font-size: 12px; font-weight: 600; color: color-mix(in srgb, var(--c) 70%, var(--text)); }
+.cat-pill { position: absolute; left: 10px; top: 10px; font-size: 10px; font-weight: 800; letter-spacing: .06em; color: #fff;
+  background: var(--c); padding: 3px 8px; border-radius: 999px; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+@media (prefers-color-scheme: dark) { .cat-pill { color: #111; } }
+.cbody { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+.meta { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); min-width: 0; }
+.meta img { width: 16px; height: 16px; border-radius: 4px; flex: none; }
+.meta .name { font-weight: 600; color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.meta .time { flex: none; }
+.meta .time::before { content: "·"; margin-right: 6px; }
+.meta .lang { flex: none; font-size: 10px; font-weight: 700; padding: 0 5px; border-radius: 4px; background: var(--chip); color: var(--muted); }
+.card .title { font-weight: 650; font-size: 15.5px; line-height: 1.45; text-decoration: none; overflow-wrap: anywhere;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.card .title::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.card .desc { margin: 0; color: var(--muted); font-size: 13px; line-height: 1.55; display: -webkit-box; -webkit-line-clamp: 2;
   -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
-.thumb { flex: none; width: 120px; height: 72px; border-radius: 6px; object-fit: cover; background: var(--chip); }
-@media (max-width: 560px) {
-  .thumb { width: 80px; height: 54px; }
-  .desc { -webkit-line-clamp: 1; }
-  a.title { font-size: 15px; }
+.card.read { opacity: .55; }
+.card.read:hover { opacity: .85; }
+.card.read .title { font-weight: 500; }
+.card:not(.read) .meta .name::after { content: ""; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); margin-left: 6px; vertical-align: 2px; }
+
+/* 特集（その日の一番上の記事）を大きく */
+@media (min-width: 720px) {
+  .card.feature { grid-column: span 2; grid-row: span 2; }
+  .card.feature .title { font-size: 22px; line-height: 1.35; -webkit-line-clamp: 3; letter-spacing: -.01em; }
+  .card.feature .desc { -webkit-line-clamp: 3; font-size: 14px; }
+  .card.feature .cover { aspect-ratio: auto; flex: 1; min-height: 240px; }
+  .card.feature .cover img.ph-img { position: absolute; inset: 0; }
+  .card.feature .cbody { flex: none; }
 }
-.empty { color: var(--muted); padding: 40px 0; text-align: center; }
-.more { display: block; margin: 20px auto; }
-.status { font-size: 12px; color: var(--muted); padding: 12px 0 calc(24px + env(safe-area-inset-bottom)); }
-.status b { color: #dc2626; font-weight: 600; }
-.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translateX(-50%);
-  background: var(--text); color: var(--bg); font-size: 13px; padding: 8px 14px; border-radius: 8px;
-  opacity: 0; pointer-events: none; transition: opacity .2s; z-index: 10; }
-.toast.show { opacity: 1; }
+
+/* リスト表示 */
+.grid.list { grid-template-columns: 1fr; gap: 0; background: var(--surface); border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+.grid.list .day { margin: 0; padding: 16px 16px 6px; background: var(--surface-2); border-bottom: 1px solid var(--line); }
+.grid.list .card { flex-direction: row-reverse; border-radius: 0; box-shadow: none; border-bottom: 1px solid var(--line); gap: 14px; padding: 12px 16px; }
+.grid.list .card:hover { transform: none; box-shadow: none; background: var(--surface-2); }
+.grid.list .card.feature { grid-column: auto; grid-row: auto; }
+.grid.list .cover { flex: none; width: 112px; height: 72px; aspect-ratio: auto; border-radius: 10px; min-height: 0; }
+.grid.list .card.feature .cover { min-height: 0; }
+.grid.list .ph img { width: 30px; height: 30px; border-radius: 8px; padding: 4px; }
+.grid.list .ph span, .grid.list .cat-pill { display: none; }
+.grid.list .cbody { padding: 0; gap: 3px; }
+.grid.list .card .title, .grid.list .card.feature .title { font-size: 15px; -webkit-line-clamp: 2; }
+.grid.list .card .desc { -webkit-line-clamp: 1; font-size: 12.5px; }
+@media (max-width: 600px) { .grid.list .cover { width: 84px; height: 58px; } .grid.list .card .desc { display: none; } }
+
+/* ---------- Bluesky の投稿 ---------- */
+aside { display: none; }
+@media (min-width: 1180px) {
+  .page.with-aside aside { display: flex; flex-direction: column; position: sticky; top: var(--hdr, 150px);
+    max-height: calc(100vh - var(--hdr, 150px) - 16px); margin-top: 10px; background: var(--surface); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; }
+}
+.aside-head { padding: 14px 16px 10px; border-bottom: 1px solid var(--line); }
+.aside-head h3 { margin: 0; font-size: 15px; display: flex; align-items: center; gap: 8px; }
+.aside-head h3 svg { color: var(--c-bsky); }
+.aside-head h3 button { margin-left: auto; border: 0; background: none; color: var(--accent); font-size: 12px; font-weight: 600; cursor: pointer; }
+.people { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; scrollbar-width: none; }
+.people::-webkit-scrollbar { display: none; }
+.people button { flex: none; border: 2px solid transparent; padding: 0; border-radius: 50%; background: none; cursor: pointer; line-height: 0; }
+.people button.on { border-color: var(--c-bsky); }
+.people img { width: 30px; height: 30px; border-radius: 50%; background: var(--chip); object-fit: cover; }
+.feed-scroll { overflow-y: auto; overscroll-behavior: contain; }
+.post { position: relative; padding: 14px 16px; border-bottom: 1px solid var(--line); background: var(--surface); }
+.post:hover { background: var(--surface-2); }
+.post.read { opacity: .6; }
+.post-head { display: flex; gap: 10px; align-items: center; }
+.post-head img { width: 38px; height: 38px; border-radius: 50%; flex: none; background: var(--chip); object-fit: cover; }
+.post-head .who { min-width: 0; line-height: 1.3; }
+.post-head b { display: block; font-size: 14px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.post-head small { color: var(--muted); font-size: 12px; }
+.post-text { margin: 8px 0 0; font-size: 14.5px; line-height: 1.6; white-space: pre-wrap; overflow-wrap: anywhere; }
+.post-text a { color: var(--c-bsky); text-decoration: none; position: relative; z-index: 2; }
+.post-text a:hover { text-decoration: underline; }
+.post .open::after { content: ""; position: absolute; inset: 0; z-index: 1; }
+.post-media { margin-top: 10px; border-radius: 12px; overflow: hidden; border: 1px solid var(--line); display: block; position: relative; z-index: 2; text-decoration: none; }
+.post-media img { width: 100%; max-height: 260px; object-fit: cover; display: block; background: var(--chip); }
+.post-media .lc { padding: 8px 12px; font-size: 13px; }
+.post-media .lc b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.post-media .lc small { color: var(--muted); }
+.post-foot { display: flex; gap: 16px; margin-top: 10px; font-size: 12px; color: var(--muted); }
+.post-foot span { display: inline-flex; align-items: center; gap: 4px; }
+/* Bluesky タブを開いたときは投稿を段組みで */
+.posts-cols { columns: 340px; column-gap: 18px; margin-top: 10px; }
+.posts-cols .post { break-inside: avoid; border: 0; border-radius: var(--radius); box-shadow: var(--shadow); margin-bottom: 18px; }
+
+.empty { text-align: center; color: var(--muted); padding: 80px 20px; }
+.empty b { display: block; font-size: 40px; margin-bottom: 8px; }
+.sentinel { height: 1px; }
+.foot { font-size: 12px; color: var(--muted); padding: 10px 0 calc(28px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); }
+.foot a { color: var(--accent); }
+.foot b { color: #dc2626; font-weight: 600; }
+.toast { position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 10px);
+  background: var(--text); color: var(--bg); font-size: 13px; padding: 10px 16px; border-radius: 12px;
+  opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; z-index: 30; box-shadow: var(--shadow-hover); }
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 720px) {
+  .wrap { padding: 0 14px; }
+  .brand > span:last-child { display: none; }
+  .bar { gap: 8px; }
+  .grid { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .card .title { font-size: 14px; }
+  .card .desc { display: none; }
+  .cbody { padding: 10px 11px 12px; }
+  .card.feature { grid-column: 1 / -1; }
+  .card.feature .title { font-size: 18px; }
+  .card.feature .desc { display: -webkit-box; }
+  .day h2 { font-size: 18px; }
+  .posts-cols { columns: 1; }
+}
+@media (max-width: 380px) { .grid:not(.list) { grid-template-columns: 1fr; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
 </style>
 </head>
 <body>
-<header>
+<header id="hdr">
   <div class="wrap">
-    <div class="top">
-      <h1>Tech News RSS</h1>
-      <span class="updated" id="updated"></span>
-      <button class="btn" id="markAll" title="表示中の記事をすべて既読にする">すべて既読</button>
-      <button class="btn primary" id="reload">再読み込み</button>
+    <div class="bar">
+      <a class="brand" href="./" aria-label="Tech News RSS">
+        <span class="mark"><svg width="16" height="16" viewBox="0 0 100 100" fill="#fff"><circle cx="22" cy="78" r="12"/><path d="M10 42a48 48 0 0 1 48 48H44a34 34 0 0 0-34-34z M10 10a80 80 0 0 1 80 80H76a66 66 0 0 0-66-66z"/></svg></span>
+        <span><b>Tech News</b><small id="updated">読み込み中…</small></span>
+      </a>
+      <label class="search">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" id="q" placeholder="記事を検索" aria-label="記事を検索">
+      </label>
+      <button class="icon-btn" id="viewBtn" title="カード表示 / リスト表示" aria-label="表示の切り替え"></button>
+      <button class="icon-btn" id="unreadBtn" title="未読だけを表示" aria-label="未読だけを表示">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
+      </button>
+      <button class="icon-btn" id="markAll" title="表示中をすべて既読にする" aria-label="すべて既読">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12.5 6.5 17 15 8"/><path d="m11 16 1 1 10-10"/></svg>
+      </button>
+      <button class="icon-btn" id="reload" title="最新を読み込む" aria-label="最新を読み込む">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-2.64-6.36"/><path d="M21 3v6h-6"/></svg>
+      </button>
     </div>
-    <nav id="tabs"></nav>
+    <nav class="tabs" id="tabs" aria-label="カテゴリ"></nav>
   </div>
 </header>
+
 <div class="wrap">
   <div class="filters">
-    <div class="seg" id="lang">
-      <button data-v="all" class="on">すべて</button><button data-v="ja">日本語</button><button data-v="en">英語</button>
+    <div class="seg" id="lang" role="group" aria-label="言語">
+      <button data-v="all">すべて</button><button data-v="ja">日本語</button><button data-v="en">英語</button>
     </div>
-    <select id="source" aria-label="サイト"></select>
-    <input type="search" id="q" placeholder="キーワードで絞り込み" aria-label="検索">
-    <label class="chk"><input type="checkbox" id="unread"> 未読のみ</label>
+    <div class="sources" id="sources"></div>
   </div>
-  <main id="list"></main>
-  <div class="status" id="status"></div>
+  <div class="page" id="page">
+    <main id="main"></main>
+    <aside id="aside">
+      <div class="aside-head">
+        <h3>
+          <svg width="18" height="18" viewBox="0 0 600 530" fill="currentColor"><path d="M136 44c66 50 138 151 164 205 26-54 98-155 164-205 48-36 126-63 126 25 0 17-10 147-16 168-20 73-95 92-162 80 117 20 147 86 83 152-122 125-175-31-189-71l-6-17-6 17c-14 40-67 196-189 71-64-66-34-132 83-152-67 12-142-7-162-80C26 216 16 86 16 69c0-88 78-61 120-25z"/></svg>
+          ジャーナリストの投稿
+          <button id="asideAll">すべて見る</button>
+        </h3>
+        <div class="people" id="people"></div>
+      </div>
+      <div class="feed-scroll" id="asideList"></div>
+    </aside>
+  </div>
+  <div class="foot" id="foot"></div>
 </div>
-<div class="toast" id="toast"></div>
+<div class="toast" id="toast" role="status"></div>
+
 <script src="data.js"></script>
 <script>
-const CATS = [["all", "すべて"], ["apple", "Apple"], ["ai", "AI"], ["tech", "テック"]];
-const CAT_LABEL = { apple: "APPLE", ai: "AI", tech: "TECH" };
-const PAGE = 60;
+const CATS = [
+  ["all", "すべて", "--c-all"], ["apple", "Apple", "--c-apple"], ["ai", "AI", "--c-ai"],
+  ["tech", "テック", "--c-tech"], ["bsky", "Bluesky", "--c-bsky"],
+];
+const CAT_LABEL = { apple: "APPLE", ai: "AI", tech: "TECH", bsky: "BLUESKY" };
+const PAGE = 48;
+const ICON_GRID = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="3" width="7.5" height="7.5" rx="2"/><rect x="3" y="13.5" width="7.5" height="7.5" rx="2"/><rect x="13.5" y="13.5" width="7.5" height="7.5" rx="2"/></svg>';
+const ICON_LIST = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2" fill="currentColor"/><circle cx="4" cy="12" r="1.2" fill="currentColor"/><circle cx="4" cy="18" r="1.2" fill="currentColor"/></svg>';
 const $ = (id) => document.getElementById(id);
 
 const store = {
   get(k, d) { try { return JSON.parse(localStorage.getItem("tnr." + k)) ?? d; } catch { return d; } },
   set(k, v) { try { localStorage.setItem("tnr." + k, JSON.stringify(v)); } catch {} },
 };
-const state = { cat: "all", lang: "all", source: "", q: "", unread: false, shown: PAGE, ...store.get("ui", {}) };
-state.shown = PAGE; state.q = "";
-let read = new Map(Object.entries(store.get("read", {})));  // url -> 既読にした時刻
-let data = window.FEED_DATA || { generated: 0, feeds: [], items: [] };
+const saved = store.get("ui", {});
+const state = {
+  cat: CATS.some(([v]) => v === saved.cat) ? saved.cat : "all",
+  lang: ["all", "ja", "en"].includes(saved.lang) ? saved.lang : "all",
+  source: saved.source || "", unread: !!saved.unread, view: saved.view === "list" ? "list" : "grid",
+  person: "", q: "", shown: PAGE,
+};
+const read = new Map(Object.entries(store.get("read", {})));  // URL → 既読にした時刻
+let data = { generated: 0, feeds: [], items: [] };
 let feedById = {};
 
 function saveUi() {
-  const { cat, lang, source, unread } = state;
-  store.set("ui", { cat, lang, source, unread });
+  const { cat, lang, source, unread, view } = state;
+  store.set("ui", { cat, lang, source, unread, view });
 }
 function saveRead() {
-  // 30 日より前に既読にした記事は記録を消して、保存量を抑える
-  const cutoff = Date.now() - 30 * 864e5;
+  const cutoff = Date.now() - 30 * 864e5;  // 30 日より前の既読記録は消す
   for (const [k, t] of read) if (t < cutoff) read.delete(k);
   store.set("read", Object.fromEntries(read));
 }
 
+// ---- 小さな道具 ----
+function esc(s) {
+  return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+// フィード由来の URL は http(s) だけをリンクにする（javascript: などを防ぐ）
+function safeUrl(u) {
+  if (!u) return "";
+  try { const x = new URL(u, location.href); return /^https?:$/.test(x.protocol) ? x.href : ""; } catch { return ""; }
+}
+function hostOf(u) { try { return new URL(u).hostname.replace(/^www\./, ""); } catch { return ""; } }
 function ago(ts) {
   const s = Date.now() / 1000 - ts;
   if (s < 60) return "たった今";
   if (s < 3600) return Math.floor(s / 60) + "分前";
   if (s < 86400) return Math.floor(s / 3600) + "時間前";
-  if (s < 86400 * 7) return Math.floor(s / 86400) + "日前";
   const d = new Date(ts * 1000);
-  return `${d.getMonth() + 1}/${d.getDate()}`;
+  return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
 }
-function esc(s) {
-  return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+function dayKey(ts) { const d = new Date(ts * 1000); return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`; }
+function dayLabel(ts) {
+  const d = new Date(ts * 1000), today = new Date();
+  const diff = Math.round((new Date(today.toDateString()) - new Date(d.toDateString())) / 864e5);
+  const md = `${d.getMonth() + 1}月${d.getDate()}日（${"日月火水木金土"[d.getDay()]}）`;
+  if (diff <= 0) return ["今日", md];
+  if (diff === 1) return ["昨日", md];
+  return [md, ""];
 }
 function toast(msg) {
   const t = $("toast"); t.textContent = msg; t.classList.add("show");
-  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2200);
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+const catVar = (cat) => `var(--c-${cat})`;
+
+// ---- データの読み込み ----
+function setData(d) {
+  data = d;
+  feedById = {};
+  for (const f of d.feeds) {
+    const host = hostOf(f.home || "");
+    f.host = host;
+    f.icon = safeUrl(f.av) || (host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : "");
+    feedById[f.id] = f;
+  }
+  d.items.forEach((it, i) => { it.i = i; });
 }
 
-function filtered(ignoreCat) {
+function matches(it) {
+  const f = feedById[it.f];
+  if (!f) return false;
+  if (state.cat === "all" ? f.cat === "bsky" : f.cat !== state.cat) return false;  // 「すべて」は記事だけ
+  if (state.lang !== "all" && f.lang !== state.lang) return false;
+  if (state.source && it.f !== state.source) return false;
+  if (state.unread && read.has(it.l)) return false;
   const q = state.q.trim().toLowerCase();
-  return data.items.filter((it) => {
-    const f = feedById[it.f];
-    if (!f) return false;
-    if (!ignoreCat && state.cat !== "all" && f.cat !== state.cat) return false;
-    if (state.lang !== "all" && f.lang !== state.lang) return false;
-    if (state.source && it.f !== state.source) return false;
-    if (state.unread && read.has(it.l)) return false;
-    if (q && !(it.t + " " + it.d + " " + f.name).toLowerCase().includes(q)) return false;
-    return true;
-  });
+  if (q && !(it.t + " " + (it.d || "") + " " + (it.xt || "") + " " + f.name).toLowerCase().includes(q)) return false;
+  return true;
 }
 
+// ---- 描画 ----
 function renderTabs() {
-  const base = filtered(true);
-  const count = { all: base.length };
-  for (const it of base) { const c = feedById[it.f].cat; count[c] = (count[c] || 0) + 1; }
-  $("tabs").innerHTML = CATS.map(([v, label]) =>
-    `<button data-v="${v}" class="${state.cat === v ? "on" : ""}">${label}<small>${count[v] || 0}</small></button>`
-  ).join("");
+  const count = {};
+  for (const it of data.items) {
+    if (read.has(it.l)) continue;
+    const f = feedById[it.f];
+    if (!f || (state.lang !== "all" && f.lang !== state.lang)) continue;
+    count[f.cat] = (count[f.cat] || 0) + 1;
+    if (f.cat !== "bsky") count.all = (count.all || 0) + 1;
+  }
+  $("tabs").innerHTML = CATS.map(([v, label, c]) =>
+    `<button class="tab${state.cat === v ? " on" : ""}" data-v="${v}" style="--c:var(${c})">
+      <span class="dot"></span>${label}<span class="n" title="未読">${count[v] || 0}</span></button>`).join("");
 }
 
 function renderSources() {
   const feeds = data.feeds.filter((f) =>
-    (state.cat === "all" || f.cat === state.cat) && (state.lang === "all" || f.lang === state.lang));
+    (state.cat === "all" ? f.cat !== "bsky" : f.cat === state.cat) && (state.lang === "all" || f.lang === state.lang));
   if (state.source && !feeds.some((f) => f.id === state.source)) state.source = "";
-  $("source").innerHTML = `<option value="">すべてのサイト</option>` + feeds.map((f) =>
-    `<option value="${esc(f.id)}"${f.id === state.source ? " selected" : ""}>${esc(f.name)}${f.ok ? "" : "（取得失敗）"}</option>`
-  ).join("");
+  $("sources").innerHTML =
+    `<button class="src-chip${state.source ? "" : " on"}" data-v=""><span class="all">ALL</span>すべて</button>` +
+    feeds.map((f) => `<button class="src-chip${f.id === state.source ? " on" : ""}${f.ok ? "" : " bad"}" data-v="${esc(f.id)}"
+      title="${esc(f.name)}${f.ok ? "" : "（取得に失敗）"}">${f.icon ? `<img src="${esc(f.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}${esc(f.name)}</button>`).join("");
 }
 
-function render() {
-  renderTabs();
-  renderSources();
-  document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.lang));
-  $("unread").checked = state.unread;
+function placeholder(f) {
+  return `<div class="ph">${f.icon ? `<img src="${esc(f.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span>${esc(f.host || f.name)}</span></div>`;
+}
 
-  const list = filtered(false);
+function cardHtml(it, feature) {
+  const f = feedById[it.f];
+  const href = safeUrl(it.l), img = safeUrl(it.img);
+  return `<article class="card${feature ? " feature" : ""}${read.has(it.l) ? " read" : ""}" style="--c:${catVar(f.cat)}">
+    <div class="cover">${img
+      ? `<img class="ph-img" src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer" data-ph="1">`
+      : placeholder(f)}${state.cat === "all" ? `<span class="cat-pill">${CAT_LABEL[f.cat]}</span>` : ""}</div>
+    <div class="cbody">
+      <div class="meta">${f.icon ? `<img src="${esc(f.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}<span class="name">${esc(f.name)}</span><span class="time">${ago(it.ts)}</span>${state.lang === "all" && f.lang === "en" ? '<span class="lang">EN</span>' : ""}</div>
+      <a class="title" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}">${esc(it.t)}</a>
+      ${it.d ? `<p class="desc">${esc(it.d)}</p>` : ""}
+    </div>
+  </article>`;
+}
+
+function postText(it) {
+  if (!it.seg) return esc(it.t);
+  return it.seg.map(([s, u]) => {
+    const href = safeUrl(u);
+    return href ? `<a href="${esc(href)}" target="_blank" rel="noopener noreferrer">${esc(s)}</a>` : esc(s);
+  }).join("");
+}
+
+function postHtml(it) {
+  const f = feedById[it.f];
+  const href = safeUrl(it.l), img = safeUrl(it.img), ext = safeUrl(it.x);
+  const handle = (it.l.match(/profile\/([^/]+)/) || [])[1] || "";
+  let media = "";
+  if (ext) {
+    media = `<a class="post-media" href="${esc(ext)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}">
+      ${img ? `<img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : ""}
+      <div class="lc"><b>${esc(it.xt || ext)}</b><small>${esc(hostOf(ext))}</small></div></a>`;
+  } else if (img) {
+    media = `<a class="post-media" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}"><img src="${esc(img)}" alt="" loading="lazy" referrerpolicy="no-referrer"></a>`;
+  }
+  return `<article class="post${read.has(it.l) ? " read" : ""}">
+    <div class="post-head">${f.icon ? `<img src="${esc(f.icon)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : "<span></span>"}
+      <div class="who"><b>${esc(f.name)}</b><small>@${esc(handle)} · ${ago(it.ts)}</small></div></div>
+    <a class="open" href="${esc(href)}" target="_blank" rel="noopener noreferrer" data-i="${it.i}" aria-label="Bluesky で開く"></a>
+    <p class="post-text">${postText(it)}</p>
+    ${media}
+    <div class="post-foot"><span>♡ ${+it.lk || 0}</span><span>⟲ ${+it.rp || 0}</span></div>
+  </article>`;
+}
+
+function renderMain() {
+  const list = data.items.filter(matches);
   const view = list.slice(0, state.shown);
-  $("list").innerHTML = view.length ? view.map((it, i) => {
+  const main = $("main");
+  io.disconnect();
+  if (!view.length) {
+    main.innerHTML = `<div class="empty"><b>🗞️</b>${state.unread ? "未読の記事はありません。おつかれさまでした！" : "該当する記事はありません"}</div>`;
+    return;
+  }
+  let html;
+  if (state.cat === "bsky") {
+    html = `<div class="posts-cols">${view.map(postHtml).join("")}</div>`;
+  } else {
+    const perDay = {};
+    for (const x of list) { const k = dayKey(x.ts); perDay[k] = (perDay[k] || 0) + 1; }
+    let lastDay = "";
+    const featured = new Set(), out = [];
+    for (const it of view) {
+      const k = dayKey(it.ts);
+      if (k !== lastDay) {
+        lastDay = k;
+        const [a, b] = dayLabel(it.ts);
+        out.push(`<div class="day"><h2>${a}</h2><span>${b}${b ? " · " : ""}${perDay[k]} 件</span></div>`);
+      }
+      // その日の最初の、画像付きの記事を大きく（カード表示・検索していないとき）
+      let feature = false;
+      if (state.view === "grid" && !state.q && !featured.has(k) && safeUrl(it.img)) { featured.add(k); feature = true; }
+      out.push(cardHtml(it, feature));
+    }
+    html = `<div class="grid${state.view === "list" ? " list" : ""}">${out.join("")}</div>`;
+  }
+  if (list.length > view.length) html += `<div class="sentinel" id="sentinel"></div>`;
+  main.innerHTML = html;
+  const s = $("sentinel");
+  if (s) io.observe(s);
+}
+
+function renderAside() {
+  const show = state.cat !== "bsky";
+  $("page").classList.toggle("with-aside", show);
+  if (!show) return;
+  const accounts = data.feeds.filter((f) => f.cat === "bsky" && f.ok && (state.lang === "all" || f.lang === state.lang));
+  if (state.person && !accounts.some((f) => f.id === state.person)) state.person = "";
+  $("people").innerHTML = accounts.map((f) =>
+    `<button class="${f.id === state.person ? "on" : ""}" data-v="${esc(f.id)}" title="${esc(f.name)}"><img src="${esc(f.icon)}" alt="${esc(f.name)}" loading="lazy" referrerpolicy="no-referrer"></button>`).join("");
+  const posts = data.items.filter((it) => {
     const f = feedById[it.f];
-    return `<article class="item${read.has(it.l) ? " read" : ""}" data-i="${i}">
-      <div class="body">
-        <div class="meta"><span class="cat ${f.cat}">${CAT_LABEL[f.cat]}</span><span class="src">${esc(f.name)}</span><span>${ago(it.ts)}</span></div>
-        <a class="title" href="${esc(it.l)}" target="_blank" rel="noopener noreferrer">${esc(it.t)}</a>
-        ${it.d ? `<div class="desc">${esc(it.d)}</div>` : ""}
-      </div>
-      ${it.img ? `<img class="thumb" src="${esc(it.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ""}
-    </article>`;
-  }).join("") + (list.length > view.length
-    ? `<button class="btn more" id="more">さらに表示（残り ${list.length - view.length} 件）</button>` : "")
-    : `<div class="empty">該当する記事はありません</div>`;
-  renderList.view = view;
+    return f && f.cat === "bsky" && (state.lang === "all" || f.lang === state.lang) && (!state.person || it.f === state.person);
+  }).slice(0, 40);
+  $("asideList").innerHTML = posts.map(postHtml).join("") || `<div class="empty">投稿はありません</div>`;
+}
 
+function renderChrome() {
+  document.querySelectorAll("#lang button").forEach((b) => b.classList.toggle("on", b.dataset.v === state.lang));
+  $("unreadBtn").classList.toggle("on", state.unread);
+  $("viewBtn").innerHTML = state.view === "grid" ? ICON_LIST : ICON_GRID;
+  $("viewBtn").title = state.view === "grid" ? "リスト表示にする" : "カード表示にする";
   const gen = data.generated ? new Date(data.generated * 1000) : null;
-  const upd = $("updated");
-  upd.textContent = gen ? `更新 ${gen.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })}` : "";
-  upd.classList.toggle("stale", gen && Date.now() - gen > 3 * 3600e3);
-
+  $("updated").textContent = gen ? `${ago(data.generated)}に更新` : "";
   const bad = data.feeds.filter((f) => !f.ok);
-  $("status").innerHTML = `${data.feeds.length - bad.length}/${data.feeds.length} サイトから ${data.items.length} 件` +
+  const nb = data.feeds.filter((f) => f.cat === "bsky").length;
+  $("foot").innerHTML = `${data.feeds.length - nb} サイト・Bluesky ${nb} 人から ${data.items.length} 件` +
+    (gen ? `（${gen.toLocaleString("ja-JP", { month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit" })} 取得、約30分ごとに自動更新）` : "") +
     (bad.length ? ` ・ <b>取得失敗:</b> ${bad.map((f) => esc(f.name)).join("、")}` : "") +
     ` ・ <a href="feeds.opml" download="tech-news-rss.opml">OPML をダウンロード</a>`;
 }
-const renderList = {};
 
-function setData(d) {
-  data = d;
-  feedById = Object.fromEntries(d.feeds.map((f) => [f.id, f]));
+function setHeaderHeight() {
+  document.documentElement.style.setProperty("--hdr", $("hdr").offsetHeight + 12 + "px");
+}
+function render() {
+  renderTabs(); renderSources(); renderChrome(); renderMain(); renderAside(); setHeaderHeight();
+  // 選んでいるタブとサイトが、横スクロールの外に隠れないようにする
+  for (const el of document.querySelectorAll(".tab.on, .src-chip.on")) {
+    const box = el.parentElement;
+    box.scrollLeft = Math.max(0, el.offsetLeft - box.offsetLeft - (box.clientWidth - el.offsetWidth) / 2);
+  }
 }
 
-async function reload() {
+// 下までスクロールしたら続きを表示
+const io = new IntersectionObserver((entries) => {
+  if (entries.some((e) => e.isIntersecting)) { state.shown += PAGE; renderMain(); }
+}, { rootMargin: "800px" });
+
+// 記事の画像が読めなかったら、サイトのアイコン入りの代わりの絵にする
+document.addEventListener("error", (e) => {
+  const img = e.target;
+  if (!img || img.tagName !== "IMG") return;
+  if (img.dataset.ph) {
+    const a = img.closest(".card")?.querySelector("a.title");
+    const it = a && data.items[+a.dataset.i];
+    if (it) { img.outerHTML = placeholder(feedById[it.f]); return; }
+  }
+  img.style.visibility = "hidden";
+}, true);
+
+function onOpen(e) {
+  const a = e.target.closest("a[data-i]");
+  if (!a) return;
+  const it = data.items[+a.dataset.i];
+  if (!it) return;
+  a.closest(".card, .post")?.classList.add("read");
+  if (read.has(it.l)) return;
+  read.set(it.l, Date.now()); saveRead(); renderTabs();
+}
+
+async function reload(auto) {
   const btn = $("reload");
-  btn.disabled = true;
+  btn.classList.add("spin"); btn.disabled = true;
   try {
     const r = await fetch("data.json?t=" + Date.now(), { cache: "no-store" });
     if (!r.ok) throw new Error(r.status);
     const d = await r.json();
     const before = data.generated;
-    setData(d);
-    state.shown = PAGE;
-    render();
-    toast(d.generated > before ? "新しい記事を読み込みました" : "最新の状態です（約30分ごとに自動更新）");
+    setData(d); state.shown = PAGE; render();
+    if (!auto) toast(d.generated > before ? "新しい記事を読み込みました" : "最新の状態です（約30分ごとに自動更新）");
   } catch {
-    toast("読み込めませんでした。ローカルで開いている場合は python3 fetch.py を実行してください");
+    if (!auto) toast("読み込めませんでした。ローカルで開いている場合は python3 fetch.py を実行してください");
   } finally {
-    btn.disabled = false;
+    btn.classList.remove("spin"); btn.disabled = false;
   }
 }
 
-// ---- イベント ----
+// ---- 操作 ----
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  state.cat = b.dataset.v; state.shown = PAGE; saveUi(); render(); scrollTo(0, 0);
+  state.cat = b.dataset.v; state.source = ""; state.shown = PAGE; saveUi(); render(); scrollTo({ top: 0 });
 });
 $("lang").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
   state.lang = b.dataset.v; state.shown = PAGE; saveUi(); render();
 });
-$("source").addEventListener("change", (e) => { state.source = e.target.value; state.shown = PAGE; saveUi(); render(); });
-$("unread").addEventListener("change", (e) => { state.unread = e.target.checked; state.shown = PAGE; saveUi(); render(); });
+$("sources").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.source = state.source === b.dataset.v ? "" : b.dataset.v; state.shown = PAGE; saveUi(); render(); scrollTo({ top: 0 });
+});
+$("people").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  state.person = state.person === b.dataset.v ? "" : b.dataset.v; renderAside();
+});
+$("asideAll").addEventListener("click", () => {
+  state.cat = "bsky"; state.source = state.person; state.q = ""; $("q").value = "";
+  state.shown = PAGE; saveUi(); render(); scrollTo({ top: 0 });
+});
+$("unreadBtn").addEventListener("click", () => {
+  state.unread = !state.unread; state.shown = PAGE; saveUi(); render();
+  toast(state.unread ? "未読の記事だけを表示しています" : "すべての記事を表示しています");
+});
+$("viewBtn").addEventListener("click", () => { state.view = state.view === "grid" ? "list" : "grid"; saveUi(); renderChrome(); renderMain(); });
 let qTimer;
 $("q").addEventListener("input", (e) => {
   clearTimeout(qTimer);
   qTimer = setTimeout(() => { state.q = e.target.value; state.shown = PAGE; render(); }, 150);
 });
-$("list").addEventListener("click", (e) => {
-  if (e.target.id === "more") { state.shown += PAGE; render(); return; }
-  const a = e.target.closest("a.title"); if (!a) return;
-  const it = renderList.view[+a.closest(".item").dataset.i];
-  read.set(it.l, Date.now()); saveRead();
-  a.closest(".item").classList.add("read");
-});
-// 中クリック（新しいタブ）でも既読にする
-$("list").addEventListener("auxclick", (e) => {
-  const a = e.target.closest("a.title"); if (!a) return;
-  const it = renderList.view[+a.closest(".item").dataset.i];
-  read.set(it.l, Date.now()); saveRead(); a.closest(".item").classList.add("read");
-});
 $("markAll").addEventListener("click", () => {
-  const list = filtered(false);
-  if (!list.length) return;
-  if (!confirm(`表示中の ${list.length} 件を既読にしますか？`)) return;
+  const list = data.items.filter((it) => matches(it) && !read.has(it.l));
+  if (!list.length) { toast("未読の記事はありません"); return; }
+  if (!confirm(`いまの絞り込み条件に当てはまる未読 ${list.length} 件を、まだ表示していない分も含めて既読にしますか？`)) return;
   const now = Date.now();
   list.forEach((it) => read.set(it.l, now));
   saveRead(); render(); toast(`${list.length} 件を既読にしました`);
 });
-$("reload").addEventListener("click", reload);
-// 別のアプリから戻ってきたとき、データが 30 分以上古ければ自動で読み直す
+$("reload").addEventListener("click", () => reload(false));
+for (const id of ["main", "asideList"]) {
+  $(id).addEventListener("click", onOpen);
+  $(id).addEventListener("auxclick", onOpen);  // 中クリックで新しいタブに開いたときも既読に
+}
+// 別のアプリから戻ってきたとき、30 分以上たっていれば自動で読み直す
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "visible" && Date.now() / 1000 - data.generated > 1800 && location.protocol !== "file:") reload();
+  if (document.visibilityState === "visible" && location.protocol !== "file:" && Date.now() / 1000 - data.generated > 1800) reload(true);
 });
+addEventListener("resize", setHeaderHeight);
 
-setData(data);
+setData(window.FEED_DATA || data);
 render();
 </script>
 </body>
