@@ -352,13 +352,20 @@ function setData(d) {
     f.icon = safeUrl(f.av) || (host ? `https://www.google.com/s2/favicons?domain=${encodeURIComponent(host)}&sz=64` : "");
     feedById[f.id] = f;
   }
-  d.items.forEach((it, i) => { it.i = i; });
+  d.items.forEach((it, i) => { it.i = i; if (it.ai && feedById[it.f]) feedById[it.f].hasAi = true; });
+}
+
+// タブに入るか。「すべて」は記事だけ。AI タブにはテック・Apple 系の AI 記事も入れる
+function inCat(f, it, cat) {
+  if (cat === "all") return f.cat !== "bsky";
+  if (cat === "ai") return f.cat === "ai" || !!it.ai;
+  return f.cat === cat;
 }
 
 function matches(it) {
   const f = feedById[it.f];
   if (!f) return false;
-  if (state.cat === "all" ? f.cat === "bsky" : f.cat !== state.cat) return false;  // 「すべて」は記事だけ
+  if (!inCat(f, it, state.cat)) return false;
   if (state.lang !== "all" && f.lang !== state.lang) return false;
   if (state.source && it.f !== state.source) return false;
   if (state.unread && read.has(it.l)) return false;
@@ -376,6 +383,7 @@ function renderTabs() {
     if (!f || (state.lang !== "all" && f.lang !== state.lang)) continue;
     count[f.cat] = (count[f.cat] || 0) + 1;
     if (f.cat !== "bsky") count.all = (count.all || 0) + 1;
+    if (it.ai && f.cat !== "ai") count.ai = (count.ai || 0) + 1;
   }
   $("tabs").innerHTML = CATS.map(([v, label, c]) =>
     `<button class="tab${state.cat === v ? " on" : ""}" data-v="${v}" style="--c:var(${c})">
@@ -384,7 +392,8 @@ function renderTabs() {
 
 function renderSources() {
   const feeds = data.feeds.filter((f) =>
-    (state.cat === "all" ? f.cat !== "bsky" : f.cat === state.cat) && (state.lang === "all" || f.lang === state.lang));
+    (state.cat === "all" ? f.cat !== "bsky" : f.cat === state.cat || (state.cat === "ai" && f.hasAi)) &&
+    (state.lang === "all" || f.lang === state.lang));
   if (state.source && !feeds.some((f) => f.id === state.source)) state.source = "";
   $("sources").innerHTML =
     `<button class="src-chip${state.source ? "" : " on"}" data-v=""><span class="all">ALL</span>すべて</button>` +

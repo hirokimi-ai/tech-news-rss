@@ -64,6 +64,21 @@ def is_deal(title):
     return bool(DEAL_RE.search(title))
 
 
+# テック・Apple 系フィードの記事のうち、タイトルが AI の話題のものは AI タブにも出す。
+# 日本語の文字も \w 扱いなので「OpenAIが」では \b が効かない。前後が英数字でないことで単語の切れ目とみなす
+_W = r"(?<![A-Za-z0-9])(?:{})(?![A-Za-z])"
+AI_RE = re.compile("|".join([
+    _W.format(r"(?-i:AI|AGI|LLMs?)|GPT-?\d|GPTs|ChatGPT"),
+    r"生成\s*AI", r"人工知能", r"機械学習", r"深層学習", r"大規模言語モデル",
+    _W.format(r"OpenAI|Anthropic|Claude|Gemini|Copilot|Grok|DeepSeek|Llama|Mistral|Perplexity|Sora|Midjourney|Hugging ?Face|xAI"),
+    _W.format(r"Apple Intelligence|machine learning|deep learning|neural networks?|chatbots?|large language models?"),
+]), re.I)
+
+
+def is_ai(title):
+    return bool(AI_RE.search(title))
+
+
 def load_feeds():
     feeds = []
     for line in (ROOT / "feeds.txt").read_text(encoding="utf-8").splitlines():
@@ -343,6 +358,8 @@ def main():
                 ts = e["ts"] if 0 < e["ts"] <= now + 3600 else now
                 item = {"f": feed["id"], "t": e["t"], "l": e["l"], "d": desc,
                         "img": e["img"] or "", "ts": ts}
+                if feed["cat"] in ("apple", "tech") and is_ai(e["t"]):
+                    item["ai"] = 1  # AI タブにも表示する
                 for k in ("seg", "lk", "rp", "x", "xt"):  # Bluesky の投稿だけが持つ項目
                     if k in e:
                         item[k] = e[k]
@@ -350,11 +367,16 @@ def main():
 
     # 同じ URL の重複を除く（新しい方を残す）
     items.sort(key=lambda x: x["ts"], reverse=True)
-    seen, uniq = set(), []
+    # AI フィードにも載っていた記事は、残した方が別カテゴリでも AI タブに出す
+    cat_of = {m["id"]: m["cat"] for m in meta}
+    seen, uniq = {}, []
     for it in items:
         if it["l"] in seen:
+            kept = seen[it["l"]]
+            if (cat_of[it["f"]] == "ai" or it.get("ai")) and cat_of[kept["f"]] in ("apple", "tech"):
+                kept["ai"] = 1
             continue
-        seen.add(it["l"])
+        seen[it["l"]] = it
         uniq.append(it)
 
     data = {"generated": now, "feeds": meta, "items": uniq}

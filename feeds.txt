@@ -28,6 +28,8 @@ decoder     | ai | en | The Decoder       | https://the-decoder.com/feed/
 hf          | ai | en | Hugging Face Blog | https://huggingface.co/blog/feed.xml
 simonw      | ai | en | Simon Willison    | https://simonwillison.net/atom/everything/
 itm-ai      | ai | ja | ITmedia AI+       | https://rss.itmedia.co.jp/rss/2.0/aiplus.xml
+hatena-ai   | ai | ja | はてブ AI         | https://b.hatena.ne.jp/q/AI?mode=rss&sort=hot&users=50
+zenn-ai     | ai | ja | Zenn AI           | https://zenn.dev/topics/ai/feed
 
 # ---- テック全般 ----
 verge       | tech | en | The Verge       | https://www.theverge.com/rss/index.xml
