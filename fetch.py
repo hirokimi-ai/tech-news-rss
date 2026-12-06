@@ -155,8 +155,26 @@ def fetch(feed):
         return feed, [], f"{type(e).__name__}: {e}"[:160]
 
 
+def write_opml(feeds):
+    """feeds.txt の内容を、他の RSS リーダーに読み込める OPML として書き出す。"""
+    labels = {"apple": "Apple", "ai": "AI", "tech": "テック"}
+    a = lambda v: html.escape(v, quote=True)
+    lines = ['<?xml version="1.0" encoding="UTF-8"?>', '<opml version="2.0">',
+             '  <head><title>Tech News RSS</title></head>', "  <body>"]
+    for cat, label in labels.items():
+        lines.append(f'    <outline text="{label}" title="{label}">')
+        for f in feeds:
+            if f["cat"] == cat:
+                lines.append(f'      <outline type="rss" text="{a(f["name"])}" '
+                             f'title="{a(f["name"])}" xmlUrl="{a(f["url"])}"/>')
+        lines.append("    </outline>")
+    lines += ["  </body>", "</opml>", ""]
+    (ROOT / "feeds.opml").write_text("\n".join(lines), encoding="utf-8")
+
+
 def main():
     feeds = load_feeds()
+    write_opml(feeds)
     now = int(datetime.now(timezone.utc).timestamp())
     items, meta = [], []
     print("フィードを取得中...")
