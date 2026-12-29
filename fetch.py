@@ -7,13 +7,16 @@
 """
 import html
 import json
+import math
 import re
 import subprocess
 import sys
 import time
+import unicodedata
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
+from collections import Counter
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from email.utils import parsedate_to_datetime
@@ -51,7 +54,7 @@ DEAL_RE = re.compile("|".join([
     r"\b(coupon|promo|discount) codes?\b",
     # 「Black Friday」だけだと売上などのニュースも含むので、セール記事らしい言葉が続くものに限る
     r"\b(black friday|cyber monday|prime day|holiday)\b.{0,30}\b(deals?|picks|sales?|pricing|discounts?|bargains?)\b",
-    r"\bsponsored\b",
+    r"\bsponsored\b", r"^[\[(]sponsor[\])]",
     # 製品の値下がり
     r"\b(drops?|dropped|dips?|dipped|plunges?|plunged) to (a )?(new )?(record|under " + PRICE + "|" + PRICE + ")",
     r"\bslash(es|ed)?\b.{0,60}" + PRICE,
@@ -77,6 +80,104 @@ AI_RE = re.compile("|".join([
 
 def is_ai(title):
     return bool(AI_RE.search(title))
+
+
+# ---- 同じニュースをまとめる ----
+# タイトルを単語（英数字・カタカナ語・漢字の 2 文字ずつ）に分け、珍しい単語ほど重く数えて似ている度合いを出す。
+# 同じサイトの似たタイトルは連載や定型の見出し（「Five apps ○○ uses」など）が多いので、違うサイト同士だけを比べる。
+SAME_MAX = 0.31      # この値以上に似た組があり、
+SAME_AVG = 0.24      # グループ全員の平均もこの値以上なら同じニュースとみなす（芋づる式の結合を防ぐ）
+SAME_SPAN = 48 * 3600
+STOP = set("""the a an of to in on for and with is are its it at by from as how why what you your new now this that
+will can be has have after more could may says just gets get up out not but all than or into over about""".split())
+ALIAS = {"アップル": "apple", "グーグル": "google", "マイクロソフト": "microsoft", "アマゾン": "amazon",
+         "メタ": "meta", "サムスン": "samsung", "ソニー": "sony", "オープンai": "openai"}
+MODEL_RE = re.compile(r"(iphone|ipad|ios|ipados|macos|watchos|visionos|tvos|gpt|claude|gemini|pixel|galaxy|android|windows)"
+                      r"[ -]?(?:pro |air |mini |watch |opus |sonnet |haiku )?(\d+(?:\.\d+)*)")
+
+
+DEVICE_RE = re.compile(r"(?<![a-z])(iphone|ipad|macbook|mac|apple watch|airpods|airtag|vision pro)(?![a-z])")
+
+
+def title_key(title):
+    return " ".join(unicodedata.normalize("NFKC", title).lower().split())
+
+
+def title_words(title):
+    t = unicodedata.normalize("NFKC", title).lower()
+    for k, v in ALIAS.items():
+        t = t.replace(k, f" {v} ")
+    words = {w for w in re.findall(r"[a-z0-9]+(?:\.[0-9]+)*", t) if w not in STOP and (len(w) > 1 or w.isdigit())}
+    words |= set(re.findall(r"[ァ-ヶー]{2,}", t))
+    for run in re.findall(r"[一-龥]{2,}", t):
+        words |= {run[i:i + 2] for i in range(len(run) - 1)}
+    return words
+
+
+def title_models(title):
+    """「iPhone 18」「iOS 27.1」のような製品と番号。番号だけ違う記事を別のニュースと見分けるために使う。"""
+    out = {}
+    for name, num in MODEL_RE.findall(unicodedata.normalize("NFKC", title).lower()):
+        out.setdefault(name, set()).add(num)
+    return out
+
+
+def group_stories(items, lang_of):
+    """同じニュースの記事に共通の番号 "g" を付ける。1 件だけの記事には付けない。"""
+    words = [title_words(it["t"]) for it in items]
+    models = [title_models(it["t"]) for it in items]
+    devices = [set(DEVICE_RE.findall(unicodedata.normalize("NFKC", it["t"]).lower())) for it in items]
+    keys = [title_key(it["t"]) for it in items]
+    df = Counter(w for ws in words for w in ws)
+    weight = {w: math.log(len(items) / n) + 0.1 for w, n in df.items()}
+    total = [sum(weight[w] for w in ws) for ws in words]
+    having = {}
+    for i, ws in enumerate(words):
+        for w in ws:
+            having.setdefault(w, []).append(i)
+
+    def score(a, b):
+        if abs(items[a]["ts"] - items[b]["ts"]) > SAME_SPAN:
+            return 0
+        if keys[a] and keys[a] == keys[b]:
+            return 1
+        if items[a]["f"] == items[b]["f"] or lang_of[items[a]["f"]] != lang_of[items[b]["f"]]:
+            return 0
+        if any(not models[a][m] & models[b][m] for m in models[a].keys() & models[b].keys()):
+            return 0
+        if devices[a] and devices[b] and not devices[a] & devices[b]:  # Mac の話と Apple Watch の話など
+            return 0
+        both = words[a] & words[b]
+        if len(both) < 3:
+            return 0
+        s = 2 * sum(weight[w] for w in both) / (total[a] + total[b])
+        # 日本語は「年末年始」1 語でも 3 単語に数えるので、あまり似ていない組には共通の単語を多めに求める
+        # さらに、会社名や製品名のような珍しい英数字・カタカナ語の一致も条件にする（「不正アクセスで停止」だけでは結ばない）
+        if s < 0.42 and (len(both) < (5 if lang_of[items[a]["f"]] == "ja" else 4)
+                         or not any(df[w] <= 12 and re.match(r"[a-z0-9ァ-ヶ]", w) for w in both)):
+            return 0
+        return s
+
+    pairs = []
+    for a in range(len(items)):
+        near = {b for w in words[a] if df[w] <= 60 for b in having[w] if b > a}
+        pairs += [(s, a, b) for b in near if (s := score(a, b)) >= SAME_MAX]
+    group = {i: [i] for i in range(len(items))}
+    for _, a, b in sorted(pairs, key=lambda p: (-p[0], p[1], p[2])):  # よく似た組から順にまとめる
+        ga, gb = group[a], group[b]
+        if ga is gb:
+            continue
+        if sum(score(x, y) for x in ga for y in gb) / (len(ga) * len(gb)) >= SAME_AVG:
+            ga += gb
+            for i in gb:
+                group[i] = ga
+    n = 0
+    for i, members in group.items():
+        if len(members) > 1 and i == min(members):
+            n += 1
+            for m in members:
+                items[m]["g"] = n
+    return n
 
 
 def load_feeds():
@@ -379,13 +480,16 @@ def main():
         seen[it["l"]] = it
         uniq.append(it)
 
+    lang_of = {m["id"]: m["lang"] for m in meta}
+    groups = group_stories([it for it in uniq if cat_of[it["f"]] != "bsky"], lang_of)
+
     data = {"generated": now, "feeds": meta, "items": uniq}
     js = json.dumps(data, ensure_ascii=False, separators=(",", ":"))
     js = js.encode("utf-8", "replace").decode("utf-8")
     (ROOT / "data.json").write_text(js, encoding="utf-8")
     (ROOT / "data.js").write_text(f"window.FEED_DATA={js};\n", encoding="utf-8")
     okn = sum(m["ok"] for m in meta)
-    print(f"完了: {okn}/{len(meta)} フィード, {len(uniq)} 件（セール・PR 記事 {skipped} 件を除外）")
+    print(f"完了: {okn}/{len(meta)} フィード, {len(uniq)} 件（セール・PR 記事 {skipped} 件を除外、同じニュース {groups} 組）")
 
     if "--open" in sys.argv:
         import webbrowser
