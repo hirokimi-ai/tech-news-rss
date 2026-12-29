@@ -66,6 +66,11 @@ h2{font-size:18px;font-weight:700;line-height:1.4}
 .post{border:0;padding:11px 0}.post b{font-weight:600}.ptext{-webkit-line-clamp:3;line-height:1.65}
 .all{background:none;border:0;padding:0;min-height:44px;color:var(--key);font-weight:600;font-size:14px;text-align:left}.all:hover{text-decoration:underline}
 .one{max-width:760px;margin:0;padding:40px 0 60px}.one .row{padding:14px 0}.one .row .title{font-size:16px}.one h2{margin-bottom:8px}
+/* カテゴリーのタブ：新着を画像付きのパネルで並べる（スマホは小さい画像の一覧） */
+.panels{padding:40px 0 60px}.panels h2{margin-bottom:18px}.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:22px}.grid .more,.grid .empty{grid-column:1/-1}
+.panel{background:var(--bg);border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.cover{position:relative;display:grid;place-items:center;aspect-ratio:16/9;background:color-mix(in srgb,var(--sub) 14%,var(--bg))}.cover .icon{width:40px;height:40px;border-radius:9px}.cover .thumb{position:absolute;inset:0;width:100%;height:100%;border-radius:0}
+.panel>div{padding:14px 16px 16px}.panel .title{font-size:15.5px;font-weight:600;line-height:1.55;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin-bottom:6px}
 @media(max-width:1080px){.cols{grid-template-columns:1fr 1fr}.hot .list{column-gap:40px}.lead .title{font-size:25px}.top{gap:22px}#q{width:150px}#updated{display:none}}
 @media(max-width:760px){.w{padding:0 18px}.top{flex-wrap:wrap;height:auto;gap:0 14px;padding-top:8px}h1{font-size:18px}#q{flex:1;width:0;height:38px}#tabs{order:4;flex:0 0 100%;height:44px;gap:24px}
 .hot{padding:22px 0 26px}.hot h2{font-size:16px}.hot .list{grid-template-columns:minmax(0,1fr);margin-top:12px}.lead{padding-bottom:22px}.lead .title{font-size:22px}.lead p{font-size:14px;margin:8px 0 10px;-webkit-line-clamp:2}.topic{grid-template-columns:minmax(0,1fr) 56px;column-gap:14px;padding-bottom:16px}.topic .title{font-size:16px}.topic .thumb{width:56px;height:56px}
@@ -292,6 +297,7 @@ const rel=(s,open)=>others(s).replace("<details",open?"<details open":"<details"
 const lead=(s)=>`<article class="lead${s.read?" read":""}" data-ids="${s.ids}">${link(s.rep,s.ids).replace(/>([^<]*)<\/a>/,(m,t)=>`>${t.replace(/(?<![&#\w])\d[\d,.]*[万億]?\d*[円件人%％]?/g,x=>`<span class="nb">${x}</span>`)}</a>`)}${s.rep.d?`<p>${esc(s.rep.d)}</p>`:""}${rel(s,!small())}</article>`;
 const topic=(s)=>`<article class="topic${s.read?" read":""}" data-ids="${s.ids}">${link(s.rep,s.ids)}${thumb(s.rep)||"<span></span>"}${rel(s)}</article>`;
 const row=(s)=>`<article class="row${s.read?" read":""}" data-ids="${s.ids}"><div>${link(s.rep,s.ids)}<small>${esc(feeds[s.rep.f].name)}　${ago(s.ts)}</small>${s.items.length>1?rel(s):""}</div>${thumb(s.rep)}</article>`;
+const panel=(s)=>`<article class="panel${s.read?" read":""}" data-ids="${s.ids}"><a class="cover" href="${esc(safeUrl(s.rep.l))}" target="_blank" rel="noopener noreferrer" data-read="${s.ids}" tabindex="-1" aria-hidden="true">${icon(feeds[s.rep.f])}${thumb(s.rep)}</a><div>${link(s.rep,s.ids)}<small>${esc(feeds[s.rep.f].name)}　${ago(s.ts)}</small>${s.items.length>1?rel(s):""}</div></article>`;
 const all=(v,l,n)=>`<button class="all" data-cat="${v}">${l}をすべて見る${n?`（ほか${n}件）`:""}</button>`;
 draw=()=>{
   const on=state.lang!=="all"||state.site||state.unread;$(".filter").classList.toggle("on",!!on);$(".filter summary").textContent=on?"絞り込み中":"絞り込み";
@@ -299,6 +305,7 @@ draw=()=>{
   const list=stories(filtered()),one=state.cat!=="all"||state.q||state.site;
   const hot=state.q?[]:list.filter(s=>s.sites>1&&fresh(s)).sort((a,b)=>b.sites-a.sites||b.ts-a.ts),top=new Set(hot),rest=list.filter(s=>!top.has(s));
   const hotHtml=hot.length?`<div class="w"><section class="hot"><h2>複数のサイトが伝えている話題</h2><div class="list">${lead(hot[0])}<div>${limited("hot",hot.slice(1),small()?3:5,topic,"話題")}</div></div></section></div>`:"";
+  if(state.cat!=="all"&&!small()){$("#main").innerHTML=hotHtml+`<div class="news"><div class="w"><section class="panels"><h2>${state.q?"検索結果":"新着"}</h2><div class="grid">${limited("one",rest,24,panel)||EMPTY}</div></section></div></div>`;return}
   if(one){$("#main").innerHTML=hotHtml+`<div class="news"><div class="w"><section class="one"><h2>${state.q?"検索結果":"新着"}</h2>${limited("one",rest,25,row)||EMPTY}</section></div></div>`;return}
   const n=small()?5:6;
   const cols=CATS.slice(1,4).map(([v,l])=>{const r=rest.filter(s=>kind(s.rep)===v);return `<section><h2>${l}</h2>${r.slice(0,n).map(row).join("")||EMPTY}${r.length>n?all(v,l,r.length-n):""}</section>`}).join("");
